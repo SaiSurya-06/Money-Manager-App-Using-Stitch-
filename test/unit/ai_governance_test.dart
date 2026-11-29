@@ -48,7 +48,9 @@ void main() {
       expect(permitted, isFalse);
     });
 
-    test('denies cloud AI execution in QA environment to ensure deterministic tests', () {
+    test(
+        'denies cloud AI execution in QA environment to ensure deterministic tests',
+        () {
       AppEnvironment.current = AppEnvironment.qa();
       final permitted = policy.isAiExecutionPermitted(
         userConsentGranted: true,
@@ -57,7 +59,8 @@ void main() {
       expect(permitted, isFalse);
     });
 
-    test('throws StateError when attempting to commit unapproved AI proposal', () {
+    test('throws StateError when attempting to commit unapproved AI proposal',
+        () {
       final proposal = FinancialProposal(
         proposalId: 'prop_001',
         description: 'Auto categorize groceries',

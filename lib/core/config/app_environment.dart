@@ -30,13 +30,7 @@ class AppEnvironment {
   final bool requireExplicitAiConsent;
   final String databaseName;
 
-  static AppEnvironment _current = AppEnvironment.dev();
-
-  static AppEnvironment get current => _current;
-
-  static set current(AppEnvironment env) {
-    _current = env;
-  }
+  static AppEnvironment current = AppEnvironment.dev();
 
   /// Development Environment (local testing, mock services allowed, debug logging)
   factory AppEnvironment.dev() {
