@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'core/config/app_environment.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  AppEnvironment.current = AppEnvironment.dev();
   runApp(const MyApp());
 }
 

@@ -1,0 +1,43 @@
+name: "Stage CI - Pre-Production Release Candidate"
+
+on:
+  push:
+    branches: [ stage ]
+  pull_request:
+    branches: [ stage ]
+
+jobs:
+  build-stage:
+    name: "Stage Regression & RC Build"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter 3.27.4
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Run Full Regression Suite
+        run: flutter test
+
+      - name: Build Stage Flavor APK
+        run: flutter build apk --flavor stage --release
+
+      - name: Upload Staging Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: money-manager-stage-apk
+          path: build/app/outputs/flutter-apk/*.apk

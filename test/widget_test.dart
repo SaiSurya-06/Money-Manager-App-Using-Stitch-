@@ -7,10 +7,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:money_manager/core/config/app_environment.dart';
 import 'package:money_manager/main.dart';
 
 void main() {
+  setUp(() {
+    AppEnvironment.current = AppEnvironment.qa();
+  });
+
   testWidgets('Counter increments smoke test', (WidgetTester tester) async {
     // Build our app and trigger a frame.
     await tester.pumpWidget(const MyApp());

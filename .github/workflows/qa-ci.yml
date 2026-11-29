@@ -1,0 +1,43 @@
+name: "QA CI - Integration & QA Artifact Build"
+
+on:
+  push:
+    branches: [ qa ]
+  pull_request:
+    branches: [ qa ]
+
+jobs:
+  build-qa:
+    name: "QA Test Suite & APK Assembly"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter 3.27.4
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          cache: true
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Run Tests with Deterministic QA Env
+        run: flutter test
+
+      - name: Build QA Flavor APK
+        run: flutter build apk --flavor qa --debug
+
+      - name: Upload QA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: money-manager-qa-apk
+          path: build/app/outputs/flutter-apk/*.apk

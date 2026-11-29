@@ -1,45 +1,104 @@
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
+# ==============================================================================
+# Money Manager V2 - Enterprise Security .gitignore
+# ==============================================================================
 
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
-.idea/
+# ------------------------------------------------------------------------------
+# 1. Credentials, Keystores & Signing Keys (HIGH SECURITY RISK)
+# ------------------------------------------------------------------------------
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.der
+key.properties
+signing.properties
+keystore.properties
+*.mobileprovision
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# ------------------------------------------------------------------------------
+# 2. Environment Variables & Secrets
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.env
+secrets.json
+credentials.json
+client_secrets*.json
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
+# ------------------------------------------------------------------------------
+# 3. Third-Party & Cloud Configs (Firebase, Google Services)
+# ------------------------------------------------------------------------------
+**/android/app/google-services.json
+**/ios/Runner/GoogleService-Info.plist
+**/macos/Runner/GoogleService-Info.plist
+firebase_options.dart
+!firebase_options.example.dart
+
+# ------------------------------------------------------------------------------
+# 4. Database & Local Storage (Zero Financial Leakage)
+# ------------------------------------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+backup_export_*.json
+backup_export_*.csv
+
+# ------------------------------------------------------------------------------
+# 5. AI Governance & Prompt Dumps (Never Commit Raw Financial Prompts)
+# ------------------------------------------------------------------------------
+**/ai_debug_*.json
+**/unredacted_prompts/
+**/ai_audit_dumps/
+**/gemini_raw_responses/
+
+# ------------------------------------------------------------------------------
+# 6. Flutter & Dart Build Artifacts
+# ------------------------------------------------------------------------------
 .dart_tool/
 .flutter-plugins
 .flutter-plugins-dependencies
+.packages
 .pub-cache/
 .pub/
 /build/
-
-# Symbolication related
+**/doc/api/
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json
 
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
+# ------------------------------------------------------------------------------
+# 7. Android Build & Local Tools
+# ------------------------------------------------------------------------------
+android/local.properties
+android/.gradle/
+android/captures/
+android/app/debug/
+android/app/profile/
+android/app/release/
+android/.cxx/
+**/generated/
+
+# ------------------------------------------------------------------------------
+# 8. IDE, OS & Editor Metadata
+# ------------------------------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+*.swp
+*.class
+*.log
