@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:money_manager/core/constants/app_colors.dart';
 import 'package:money_manager/core/constants/app_spacing.dart';
-import 'package:money_manager/core/constants/app_typography.dart';
 import 'package:money_manager/core/domain/entities/financial_entities.dart';
 import 'package:money_manager/features/authentication/application/auth_notifier.dart';
 import 'package:money_manager/shared/widgets/app_button.dart';
@@ -60,7 +59,7 @@ class _CreateProfileScreenState extends ConsumerState<CreateProfileScreen> {
             children: [
               Text(
                 'Let\'s get to know you',
-                style: AppTypography.headlineMedium.copyWith(
+                style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                 ),
@@ -68,7 +67,7 @@ class _CreateProfileScreenState extends ConsumerState<CreateProfileScreen> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Your name will be used to personalize your dashboard and reports.',
-                style: AppTypography.bodyMedium.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                 ),
               ),
@@ -78,16 +77,22 @@ class _CreateProfileScreenState extends ConsumerState<CreateProfileScreen> {
                 label: 'Full Name',
                 hint: 'e.g. Sai Surya',
                 controller: _nameController,
-                errorText: _error,
                 onChanged: (_) {
                   if (_error != null) setState(() => _error = null);
                 },
               ),
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  _error!,
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.expenseRed),
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
 
               Text(
                 'Profile Type',
-                style: AppTypography.labelLarge.copyWith(
+                style: theme.textTheme.labelLarge?.copyWith(
                   color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                 ),
               ),

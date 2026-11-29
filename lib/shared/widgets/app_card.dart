@@ -9,6 +9,7 @@ class AppCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(AppSpacing.md),
+    this.margin,
     this.onTap,
     this.color,
     this.borderColor,
@@ -17,6 +18,7 @@ class AppCard extends StatelessWidget {
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? margin;
   final VoidCallback? onTap;
   final Color? color;
   final Color? borderColor;
@@ -32,6 +34,7 @@ class AppCard extends StatelessWidget {
     final radius = borderRadius ?? AppRadii.md;
 
     final content = Container(
+      margin: margin,
       padding: padding,
       decoration: BoxDecoration(
         color: surfaceColor,

@@ -1,7 +1,9 @@
-/// Approved SQLite Schema v1 DDL definitions for all 18 tables.
+/// Authoritative SQLite Schema v1 DDL definitions for Money Manager V2.
 ///
-/// Every monetary field is stored strictly as integer minor units (paise).
-/// All foreign keys enforce referential integrity and profile isolation.
+/// Standards:
+/// - All monetary fields are 64-bit signed integer minor units (`*_paise INTEGER NOT NULL`).
+/// - All timestamps are UTC epoch milliseconds (`INTEGER NOT NULL`).
+/// - Foreign keys enforced on every connection (`PRAGMA foreign_keys = ON;`).
 class SchemaV1 {
   static const int version = 1;
 
@@ -9,320 +11,355 @@ class SchemaV1 {
     // 1. PROFILES
     '''
     CREATE TABLE IF NOT EXISTS profiles (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       name TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('personal', 'business')),
-      currency_code TEXT NOT NULL DEFAULT 'INR',
-      currency_symbol TEXT NOT NULL DEFAULT '₹',
+      profile_type TEXT NOT NULL DEFAULT 'personal' CHECK (profile_type IN ('personal', 'business')),
+      default_currency TEXT NOT NULL DEFAULT 'INR',
       is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
     );
     ''',
 
     // 2. ACCOUNTS
     '''
     CREATE TABLE IF NOT EXISTS accounts (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
       name TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('bank', 'credit_card', 'cash', 'e_wallet', 'savings', 'loan')),
-      opening_balance INTEGER NOT NULL DEFAULT 0,
-      current_balance INTEGER NOT NULL DEFAULT 0,
-      credit_limit INTEGER,
-      billing_day INTEGER,
-      payment_due_day INTEGER,
+      account_type TEXT NOT NULL CHECK (account_type IN ('bank', 'cash', 'credit_card', 'savings', 'investment')),
+      opening_balance_paise INTEGER NOT NULL DEFAULT 0,
+      current_balance_paise INTEGER NOT NULL DEFAULT 0,
+      currency TEXT NOT NULL DEFAULT 'INR',
       color_hex TEXT NOT NULL,
-      icon_key TEXT NOT NULL,
+      icon_name TEXT NOT NULL,
+      is_credit_card INTEGER NOT NULL DEFAULT 0,
       is_archived INTEGER NOT NULL DEFAULT 0,
-      display_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
     ''',
 
-    // 3. CATEGORIES
+    // 3. CREDIT CARD METADATA
+    '''
+    CREATE TABLE IF NOT EXISTS credit_card_metadata (
+      account_id TEXT PRIMARY KEY NOT NULL,
+      credit_limit_paise INTEGER NOT NULL CHECK (credit_limit_paise >= 0),
+      billing_cycle_day INTEGER NOT NULL CHECK (billing_cycle_day BETWEEN 1 AND 31),
+      payment_due_day INTEGER NOT NULL CHECK (payment_due_day BETWEEN 1 AND 31),
+      minimum_due_percentage REAL NOT NULL DEFAULT 5.0,
+      FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+    );
+    ''',
+
+    // 4. CATEGORIES
     '''
     CREATE TABLE IF NOT EXISTS categories (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
       name TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('income', 'expense')),
-      icon_key TEXT NOT NULL,
+      category_type TEXT NOT NULL CHECK (category_type IN ('income', 'expense')),
+      icon_name TEXT NOT NULL,
       color_hex TEXT NOT NULL,
-      is_system INTEGER NOT NULL DEFAULT 0,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      display_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
+      is_system_default INTEGER NOT NULL DEFAULT 0,
+      is_archived INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
     ''',
 
-    // 4. SUBCATEGORIES
+    // 5. SUBCATEGORIES
     '''
     CREATE TABLE IF NOT EXISTS subcategories (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       category_id TEXT NOT NULL,
       name TEXT NOT NULL,
-      icon_key TEXT NOT NULL,
-      display_order INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
+      is_archived INTEGER NOT NULL DEFAULT 0,
+      sort_order INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
     );
     ''',
 
-    // 5. TRANSACTIONS
+    // 6. TRANSACTIONS
     '''
     CREATE TABLE IF NOT EXISTS transactions (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
-      source_account_id TEXT NOT NULL,
+      account_id TEXT NOT NULL,
       destination_account_id TEXT,
       category_id TEXT,
       subcategory_id TEXT,
-      type TEXT NOT NULL CHECK (type IN ('income', 'expense', 'transfer')),
-      amount INTEGER NOT NULL CHECK (amount > 0),
-      fee INTEGER NOT NULL DEFAULT 0 CHECK (fee >= 0),
-      currency_code TEXT NOT NULL DEFAULT 'INR',
-      transaction_date TEXT NOT NULL,
+      transaction_type TEXT NOT NULL CHECK (transaction_type IN ('income', 'expense', 'transfer')),
+      amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+      fee_paise INTEGER NOT NULL DEFAULT 0 CHECK (fee_paise >= 0),
+      timestamp INTEGER NOT NULL,
+      title TEXT,
       note TEXT,
-      is_recurring INTEGER NOT NULL DEFAULT 0,
-      recurrence_rule_id TEXT,
-      is_split INTEGER NOT NULL DEFAULT 0,
-      deduct_from_budget INTEGER NOT NULL DEFAULT 1,
-      is_reconciled INTEGER NOT NULL DEFAULT 0,
-      is_excluded_from_analytics INTEGER NOT NULL DEFAULT 0,
+      tags_json TEXT,
       person_tag TEXT,
-      attachment_path TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
+      receipt_image_path TEXT,
+      is_private INTEGER NOT NULL DEFAULT 0,
+      deduct_from_budget INTEGER NOT NULL DEFAULT 1,
+      is_split INTEGER NOT NULL DEFAULT 0,
+      is_reconciled INTEGER NOT NULL DEFAULT 1,
+      is_excluded_from_analytics INTEGER NOT NULL DEFAULT 0,
+      recurrence_rule_id TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
-      FOREIGN KEY (source_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
       FOREIGN KEY (destination_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
-      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
       FOREIGN KEY (subcategory_id) REFERENCES subcategories(id) ON DELETE SET NULL
     );
     ''',
 
-    // 6. SPLIT ALLOCATIONS
+    // 7. SPLIT ALLOCATIONS
     '''
     CREATE TABLE IF NOT EXISTS split_allocations (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       transaction_id TEXT NOT NULL,
       category_id TEXT NOT NULL,
       subcategory_id TEXT,
-      amount INTEGER NOT NULL CHECK (amount > 0),
+      amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
       note TEXT,
-      created_at TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
       FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE,
       FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
       FOREIGN KEY (subcategory_id) REFERENCES subcategories(id) ON DELETE SET NULL
     );
     ''',
 
-    // 7. TRANSACTION TAGS
+    // 8. TRANSFERS
     '''
-    CREATE TABLE IF NOT EXISTS transaction_tags (
-      transaction_id TEXT NOT NULL,
-      tag TEXT NOT NULL,
-      PRIMARY KEY (transaction_id, tag),
-      FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE
+    CREATE TABLE IF NOT EXISTS transfers (
+      id TEXT PRIMARY KEY NOT NULL,
+      profile_id TEXT NOT NULL,
+      transaction_id TEXT NOT NULL UNIQUE,
+      from_account_id TEXT NOT NULL,
+      to_account_id TEXT NOT NULL,
+      amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+      fee_paise INTEGER NOT NULL DEFAULT 0 CHECK (fee_paise >= 0),
+      timestamp INTEGER NOT NULL,
+      FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
+      FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE CASCADE,
+      FOREIGN KEY (from_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      FOREIGN KEY (to_account_id) REFERENCES accounts(id) ON DELETE RESTRICT
     );
     ''',
 
-    // 8. TRANSACTION TEMPLATES
+    // 9. TRANSACTION TEMPLATES
     '''
     CREATE TABLE IF NOT EXISTS transaction_templates (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
       name TEXT NOT NULL,
-      source_account_id TEXT NOT NULL,
+      account_id TEXT NOT NULL,
       destination_account_id TEXT,
       category_id TEXT,
       subcategory_id TEXT,
-      type TEXT NOT NULL CHECK (type IN ('income', 'expense', 'transfer')),
-      amount INTEGER,
-      note TEXT,
-      created_at TEXT NOT NULL,
+      transaction_type TEXT NOT NULL CHECK (transaction_type IN ('income', 'expense', 'transfer')),
+      default_amount_paise INTEGER,
+      default_note TEXT,
+      created_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
-      FOREIGN KEY (source_account_id) REFERENCES accounts(id) ON DELETE CASCADE
+      FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      FOREIGN KEY (destination_account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
     );
     ''',
 
-    // 9. RECURRING RULES
+    // 10. RECURRING RULES
     '''
     CREATE TABLE IF NOT EXISTS recurring_rules (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
-      source_account_id TEXT NOT NULL,
+      account_id TEXT NOT NULL,
       destination_account_id TEXT,
       category_id TEXT,
       subcategory_id TEXT,
-      type TEXT NOT NULL CHECK (type IN ('income', 'expense', 'transfer')),
-      amount INTEGER NOT NULL CHECK (amount > 0),
+      transaction_type TEXT NOT NULL CHECK (transaction_type IN ('income', 'expense', 'transfer')),
+      amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
       frequency TEXT NOT NULL CHECK (frequency IN ('daily', 'weekly', 'biweekly', 'monthly', 'quarterly', 'yearly')),
       start_date TEXT NOT NULL,
       end_date TEXT,
       next_due_date TEXT NOT NULL,
       is_active INTEGER NOT NULL DEFAULT 1,
-      auto_record INTEGER NOT NULL DEFAULT 0,
+      auto_record INTEGER NOT NULL DEFAULT 1,
       note TEXT,
-      created_at TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE,
-      FOREIGN KEY (source_account_id) REFERENCES accounts(id) ON DELETE RESTRICT
+      FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE RESTRICT,
+      FOREIGN KEY (destination_account_id) REFERENCES accounts(id) ON DELETE RESTRICT
     );
     ''',
 
-    // 10. RECURRING OCCURRENCES
+    // 11. RECURRING OCCURRENCES
     '''
     CREATE TABLE IF NOT EXISTS recurring_occurrences (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       rule_id TEXT NOT NULL,
       occurrence_date TEXT NOT NULL,
       transaction_id TEXT,
       status TEXT NOT NULL CHECK (status IN ('generated', 'skipped', 'pending')),
-      created_at TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
       UNIQUE (rule_id, occurrence_date),
       FOREIGN KEY (rule_id) REFERENCES recurring_rules(id) ON DELETE CASCADE,
       FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
     );
     ''',
 
-    // 11. MONTHLY BUDGETS
+    // 12. BUDGETS
     '''
-    CREATE TABLE IF NOT EXISTS monthly_budgets (
-      id TEXT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS budgets (
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
-      month_year TEXT NOT NULL, -- YYYY-MM
-      total_planned_income INTEGER NOT NULL DEFAULT 0,
-      total_budget_limit INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      UNIQUE (profile_id, month_year),
+      year_month TEXT NOT NULL,
+      total_planned_income_paise INTEGER NOT NULL DEFAULT 0,
+      total_budget_limit_paise INTEGER NOT NULL DEFAULT 0,
+      rollover_enabled INTEGER NOT NULL DEFAULT 1,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      UNIQUE (profile_id, year_month),
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
     ''',
 
-    // 12. CATEGORY BUDGET ALLOCATIONS
+    // 13. BUDGET ALLOCATIONS
     '''
-    CREATE TABLE IF NOT EXISTS category_budget_allocations (
-      id TEXT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS budget_allocations (
+      id TEXT PRIMARY KEY NOT NULL,
       budget_id TEXT NOT NULL,
       category_id TEXT NOT NULL,
-      allocated_amount INTEGER NOT NULL CHECK (allocated_amount >= 0),
-      rollover_amount INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
+      allocated_amount_paise INTEGER NOT NULL CHECK (allocated_amount_paise >= 0),
+      rollover_amount_paise INTEGER NOT NULL DEFAULT 0,
       UNIQUE (budget_id, category_id),
-      FOREIGN KEY (budget_id) REFERENCES monthly_budgets(id) ON DELETE CASCADE,
-      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+      FOREIGN KEY (budget_id) REFERENCES budgets(id) ON DELETE CASCADE,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT
     );
     ''',
 
-    // 13. SAVINGS GOALS
+    // 14. WEEKLY CHECKINS
+    '''
+    CREATE TABLE IF NOT EXISTS weekly_checkins (
+      id TEXT PRIMARY KEY NOT NULL,
+      budget_id TEXT NOT NULL,
+      week_number INTEGER NOT NULL CHECK (week_number BETWEEN 1 AND 5),
+      mood TEXT NOT NULL,
+      reflection_notes TEXT,
+      created_at INTEGER NOT NULL,
+      FOREIGN KEY (budget_id) REFERENCES budgets(id) ON DELETE CASCADE
+    );
+    ''',
+
+    // 15. SAVINGS GOALS
     '''
     CREATE TABLE IF NOT EXISTS savings_goals (
-      id TEXT PRIMARY KEY,
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
       name TEXT NOT NULL,
-      target_amount INTEGER NOT NULL CHECK (target_amount > 0),
-      current_amount INTEGER NOT NULL DEFAULT 0 CHECK (current_amount >= 0),
-      target_date TEXT,
+      target_amount_paise INTEGER NOT NULL CHECK (target_amount_paise > 0),
+      current_saved_paise INTEGER NOT NULL DEFAULT 0 CHECK (current_saved_paise >= 0),
+      target_date INTEGER,
+      icon_name TEXT NOT NULL,
       color_hex TEXT NOT NULL,
-      icon_key TEXT NOT NULL,
       is_completed INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
     ''',
 
-    // 14. SAVINGS GOAL CONTRIBUTIONS
+    // 16. GOAL CONTRIBUTIONS
     '''
-    CREATE TABLE IF NOT EXISTS savings_goal_contributions (
-      id TEXT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS goal_contributions (
+      id TEXT PRIMARY KEY NOT NULL,
       goal_id TEXT NOT NULL,
       transaction_id TEXT,
-      amount INTEGER NOT NULL,
-      contribution_date TEXT NOT NULL,
+      amount_paise INTEGER NOT NULL,
+      timestamp INTEGER NOT NULL,
       note TEXT,
-      created_at TEXT NOT NULL,
       FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE,
       FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
     );
     ''',
 
-    // 15. LOANS AND DEBTS
+    // 17. DEBTS
     '''
-    CREATE TABLE IF NOT EXISTS loans_debts (
-      id TEXT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS debts (
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
-      person_name TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (type IN ('lent', 'borrowed')),
-      initial_amount INTEGER NOT NULL CHECK (initial_amount > 0),
-      remaining_amount INTEGER NOT NULL CHECK (remaining_amount >= 0),
-      due_date TEXT,
-      note TEXT,
+      title TEXT NOT NULL,
+      debt_type TEXT NOT NULL CHECK (debt_type IN ('owed_by_me', 'owed_to_me')),
+      counterparty TEXT NOT NULL,
+      total_amount_paise INTEGER NOT NULL CHECK (total_amount_paise > 0),
+      remaining_balance_paise INTEGER NOT NULL CHECK (remaining_balance_paise >= 0),
+      interest_rate_percent REAL NOT NULL DEFAULT 0.0,
+      minimum_monthly_payment_paise INTEGER NOT NULL DEFAULT 0,
+      due_date INTEGER,
       is_settled INTEGER NOT NULL DEFAULT 0,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
     ''',
 
-    // 16. DEBT PAYMENTS
+    // 18. DEBT PAYMENTS
     '''
     CREATE TABLE IF NOT EXISTS debt_payments (
-      id TEXT PRIMARY KEY,
-      loan_id TEXT NOT NULL,
+      id TEXT PRIMARY KEY NOT NULL,
+      debt_id TEXT NOT NULL,
       transaction_id TEXT,
-      amount INTEGER NOT NULL CHECK (amount > 0),
-      payment_date TEXT NOT NULL,
+      amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
+      timestamp INTEGER NOT NULL,
       note TEXT,
-      created_at TEXT NOT NULL,
-      FOREIGN KEY (loan_id) REFERENCES loans_debts(id) ON DELETE CASCADE,
+      FOREIGN KEY (debt_id) REFERENCES debts(id) ON DELETE CASCADE,
       FOREIGN KEY (transaction_id) REFERENCES transactions(id) ON DELETE SET NULL
     );
     ''',
 
-    // 17. APP SETTINGS
+    // 19. APP SETTINGS (Persistent Security Metadata & Preferences)
     '''
     CREATE TABLE IF NOT EXISTS app_settings (
-      key TEXT PRIMARY KEY,
+      key TEXT PRIMARY KEY NOT NULL,
       value TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+      updated_at INTEGER NOT NULL
     );
     ''',
 
-    // 18. AUDIT LOGS
+    // 20. AI AUDIT LOG
     '''
-    CREATE TABLE IF NOT EXISTS audit_logs (
-      id TEXT PRIMARY KEY,
+    CREATE TABLE IF NOT EXISTS ai_audit_log (
+      id TEXT PRIMARY KEY NOT NULL,
       profile_id TEXT NOT NULL,
-      action TEXT NOT NULL,
-      entity_type TEXT NOT NULL,
-      entity_id TEXT NOT NULL,
-      payload_json TEXT,
-      timestamp TEXT NOT NULL,
+      model_identifier TEXT NOT NULL,
+      is_cloud_request INTEGER NOT NULL,
+      user_consent_granted INTEGER NOT NULL,
+      prompt_token_count INTEGER NOT NULL,
+      proposal_id TEXT,
+      proposal_status TEXT,
+      timestamp INTEGER NOT NULL,
       FOREIGN KEY (profile_id) REFERENCES profiles(id) ON DELETE CASCADE
     );
-    '''
+    ''',
   ];
 
   static const List<String> createIndexesSql = [
     'CREATE INDEX IF NOT EXISTS idx_accounts_profile ON accounts(profile_id, is_archived);',
-    'CREATE INDEX IF NOT EXISTS idx_categories_profile ON categories(profile_id, type);',
+    'CREATE INDEX IF NOT EXISTS idx_categories_profile ON categories(profile_id, category_type);',
     'CREATE INDEX IF NOT EXISTS idx_subcategories_category ON subcategories(category_id);',
-    'CREATE INDEX IF NOT EXISTS idx_transactions_profile_date ON transactions(profile_id, transaction_date DESC);',
-    'CREATE INDEX IF NOT EXISTS idx_transactions_source_acc ON transactions(source_account_id);',
-    'CREATE INDEX IF NOT EXISTS idx_transactions_dest_acc ON transactions(destination_account_id);',
-    'CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id);',
+    'CREATE INDEX IF NOT EXISTS idx_tx_timestamp ON transactions(profile_id, timestamp DESC);',
+    'CREATE INDEX IF NOT EXISTS idx_tx_account ON transactions(account_id);',
+    'CREATE INDEX IF NOT EXISTS idx_tx_dest_account ON transactions(destination_account_id);',
+    'CREATE INDEX IF NOT EXISTS idx_tx_category ON transactions(category_id);',
     'CREATE INDEX IF NOT EXISTS idx_split_allocations_txn ON split_allocations(transaction_id);',
     'CREATE INDEX IF NOT EXISTS idx_recurring_rules_due ON recurring_rules(is_active, next_due_date);',
-    'CREATE INDEX IF NOT EXISTS idx_monthly_budgets_lookup ON monthly_budgets(profile_id, month_year);',
+    'CREATE INDEX IF NOT EXISTS idx_budgets_lookup ON budgets(profile_id, year_month);',
     'CREATE INDEX IF NOT EXISTS idx_savings_goals_profile ON savings_goals(profile_id, is_completed);',
-    'CREATE INDEX IF NOT EXISTS idx_loans_debts_profile ON loans_debts(profile_id, is_settled);',
-    'CREATE INDEX IF NOT EXISTS idx_audit_logs_timestamp ON audit_logs(profile_id, timestamp DESC);',
+    'CREATE INDEX IF NOT EXISTS idx_debts_profile ON debts(profile_id, is_settled);',
+    'CREATE INDEX IF NOT EXISTS idx_ai_audit_timestamp ON ai_audit_log(profile_id, timestamp DESC);',
   ];
 }

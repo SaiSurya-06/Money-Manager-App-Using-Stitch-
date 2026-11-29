@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:money_manager/core/constants/app_colors.dart';
 import 'package:money_manager/core/constants/app_radii.dart';
 import 'package:money_manager/core/constants/app_spacing.dart';
-import 'package:money_manager/core/constants/app_typography.dart';
 import 'package:money_manager/features/authentication/application/auth_notifier.dart';
 import 'package:money_manager/shared/widgets/app_button.dart';
 
@@ -66,8 +65,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         decoration: BoxDecoration(
                           color: _currentPage == index
                               ? AppColors.primaryGold
-                              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-                          borderRadius: BorderRadius.circular(AppRadii.full),
+                              : (isDark ? AppColors.darkOutline : AppColors.lightOutline),
+                          borderRadius: AppRadii.full,
                         ),
                       ),
                     ),
@@ -79,7 +78,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       },
                       child: Text(
                         'Skip',
-                        style: AppTypography.labelLarge.copyWith(
+                        style: theme.textTheme.labelLarge?.copyWith(
                           color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                         ),
                       ),
@@ -104,7 +103,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           width: 100,
                           height: 100,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryGold.withOpacity(0.15),
+                            color: AppColors.primaryGold.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
                           ),
                           child: const Center(
@@ -119,7 +118,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         Text(
                           p['title']!,
                           textAlign: TextAlign.center,
-                          style: AppTypography.headlineMedium.copyWith(
+                          style: theme.textTheme.headlineMedium?.copyWith(
                             color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                             fontWeight: FontWeight.bold,
                           ),
@@ -128,7 +127,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         Text(
                           p['subtitle']!,
                           textAlign: TextAlign.center,
-                          style: AppTypography.bodyMedium.copyWith(
+                          style: theme.textTheme.bodyMedium?.copyWith(
                             color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                             height: 1.5,
                           ),

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:money_manager/core/constants/app_colors.dart';
 import 'package:money_manager/core/constants/app_radii.dart';
 import 'package:money_manager/core/constants/app_spacing.dart';
-import 'package:money_manager/core/constants/app_typography.dart';
 import 'package:money_manager/features/authentication/application/auth_notifier.dart';
 
 /// Screen for creating and confirming a 4-digit PIN with custom Stitch keypad.
@@ -84,7 +83,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
               const SizedBox(height: AppSpacing.lg),
               Text(
                 _isConfirming ? 'Re-enter your 4-digit PIN' : 'Set a 4-digit security PIN',
-                style: AppTypography.headlineSmall.copyWith(
+                style: theme.textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                 ),
@@ -95,7 +94,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                     ? 'Confirm your PIN to secure your local financial data.'
                     : 'This PIN will be required whenever you open Money Manager.',
                 textAlign: TextAlign.center,
-                style: AppTypography.bodyMedium.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                 ),
               ),
@@ -114,7 +113,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                       shape: BoxShape.circle,
                       color: isFilled
                           ? AppColors.primaryGold
-                          : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                          : (isDark ? AppColors.darkOutline : AppColors.lightOutline),
                     ),
                   );
                 }),
@@ -124,7 +123,7 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
                 const SizedBox(height: AppSpacing.lg),
                 Text(
                   _error!,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.semanticError),
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.expenseRed),
                 ),
               ],
 
@@ -172,18 +171,19 @@ class _PinSetupScreenState extends ConsumerState<PinSetupScreen> {
   }
 
   Widget _buildKeyButton(String text, Color textColor) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.all(AppSpacing.xs),
       width: 80,
       height: 70,
       child: TextButton(
         style: TextButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadii.md),
         ),
         onPressed: () => _onKeyTap(text),
         child: Text(
           text,
-          style: AppTypography.headlineMedium.copyWith(
+          style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.bold,
             color: textColor,
           ),
