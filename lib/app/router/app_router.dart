@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/app_colors.dart';
 import '../../features/accounts/presentation/screens/accounts_screen.dart';
+import '../../features/authentication/presentation/widgets/auth_gate.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/gallery/presentation/screens/component_gallery_screen.dart';
 import '../../features/ledger/presentation/screens/ledger_screen.dart';
@@ -19,7 +20,9 @@ final GoRouter appRouter = GoRouter(
     // 5-Tab Stateful Navigation Shell
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
-        return AppShellScaffold(navigationShell: navigationShell);
+        return AuthGate(
+          authenticatedChild: AppShellScaffold(navigationShell: navigationShell),
+        );
       },
       branches: [
         // Tab 0: Dashboard
