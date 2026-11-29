@@ -6,7 +6,8 @@ class AiPrivacyGuard {
   const AiPrivacyGuard();
 
   static final RegExp _panCardRegex = RegExp(r'[A-Z]{5}[0-9]{4}[A-Z]{1}');
-  static final RegExp _upiIdRegex = RegExp(r'[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}');
+  static final RegExp _upiIdRegex =
+      RegExp(r'[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}');
   static final RegExp _phoneRegex = RegExp(r'(?:\+91|91)?[6-9]\d{9}');
   static final RegExp _accountNumberRegex = RegExp(r'\b\d{9,18}\b');
 
@@ -16,13 +17,16 @@ class AiPrivacyGuard {
     var sanitized = rawInput;
 
     // 1. Redact Indian PAN Card numbers
-    sanitized = sanitized.replaceAllMapped(_panCardRegex, (match) => '[REDACTED_PAN]');
+    sanitized =
+        sanitized.replaceAllMapped(_panCardRegex, (match) => '[REDACTED_PAN]');
 
     // 2. Redact UPI IDs (e.g. user@okhdfcbank)
-    sanitized = sanitized.replaceAllMapped(_upiIdRegex, (match) => '[REDACTED_UPI]');
+    sanitized =
+        sanitized.replaceAllMapped(_upiIdRegex, (match) => '[REDACTED_UPI]');
 
     // 3. Redact Mobile numbers
-    sanitized = sanitized.replaceAllMapped(_phoneRegex, (match) => '[REDACTED_PHONE]');
+    sanitized =
+        sanitized.replaceAllMapped(_phoneRegex, (match) => '[REDACTED_PHONE]');
 
     // 4. Redact Bank Account numbers (9 to 18 digits)
     sanitized = sanitized.replaceAllMapped(_accountNumberRegex, (match) {
