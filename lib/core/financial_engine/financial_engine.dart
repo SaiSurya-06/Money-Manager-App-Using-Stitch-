@@ -138,7 +138,7 @@ class FinancialEngine {
     var liabilities = Money.zero;
 
     for (final acc in accounts) {
-      if (acc.type == AccountType.creditCard || acc.type == AccountType.loan) {
+      if (acc.type == AccountType.creditCard) {
         liabilities += acc.currentBalance;
       } else {
         assets += acc.currentBalance;

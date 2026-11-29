@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:money_manager/core/constants/app_colors.dart';
 import 'package:money_manager/core/constants/app_radii.dart';
 import 'package:money_manager/core/constants/app_spacing.dart';
-import 'package:money_manager/core/constants/app_typography.dart';
 import 'package:money_manager/features/authentication/application/auth_notifier.dart';
 
 /// Screen for unlocking the application using 4-digit PIN or Biometrics.
@@ -56,7 +55,7 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primaryGold.withOpacity(0.2),
+                  color: AppColors.primaryGold.withValues(alpha: 0.2),
                 ),
                 child: const Center(
                   child: Icon(
@@ -69,7 +68,7 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
               const SizedBox(height: AppSpacing.lg),
               Text(
                 'Welcome back, $profileName',
-                style: AppTypography.headlineMedium.copyWith(
+                style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
                 ),
@@ -79,9 +78,9 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
                 authState.isLockedOut
                     ? 'Account temporarily locked out'
                     : 'Enter your 4-digit PIN to unlock',
-                style: AppTypography.bodyMedium.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
                   color: authState.isLockedOut
-                      ? AppColors.semanticError
+                      ? AppColors.expenseRed
                       : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
                 ),
               ),
@@ -101,7 +100,7 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
                         shape: BoxShape.circle,
                         color: isFilled
                             ? AppColors.primaryGold
-                            : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                            : (isDark ? AppColors.darkOutline : AppColors.lightOutline),
                       ),
                     );
                   }),
@@ -112,7 +111,7 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
                 Text(
                   authState.errorMessage!,
                   textAlign: TextAlign.center,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.semanticError),
+                  style: theme.textTheme.bodySmall?.copyWith(color: AppColors.expenseRed),
                 ),
               ],
 
@@ -124,12 +123,12 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
                     children: [
-                      const Icon(Icons.lock_clock, size: 64, color: AppColors.semanticError),
+                      const Icon(Icons.lock_clock, size: 64, color: AppColors.expenseRed),
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         'Security lockout active for 30 minutes due to 5 consecutive failed attempts.',
                         textAlign: TextAlign.center,
-                        style: AppTypography.bodyMedium.copyWith(
+                        style: theme.textTheme.bodyMedium?.copyWith(
                           color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                         ),
                       ),
@@ -187,18 +186,19 @@ class _PinLoginScreenState extends ConsumerState<PinLoginScreen> {
   }
 
   Widget _buildKeyButton(String text, Color textColor) {
+    final theme = Theme.of(context);
     return Container(
       margin: const EdgeInsets.all(AppSpacing.xs),
       width: 80,
       height: 70,
       child: TextButton(
         style: TextButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.md)),
+          shape: const RoundedRectangleBorder(borderRadius: AppRadii.md),
         ),
         onPressed: () => _onKeyTap(text),
         child: Text(
           text,
-          style: AppTypography.headlineMedium.copyWith(
+          style: theme.textTheme.headlineMedium?.copyWith(
             fontWeight: FontWeight.bold,
             color: textColor,
           ),
